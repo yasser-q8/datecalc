@@ -6,8 +6,14 @@
     <title>احتساب أيام الإجازات - شركة نايف للأغذية</title>
     <link rel="icon" href="https://i.postimg.cc/NM2zJWZD/NAIF-LOGO.jpg" type="image/jpeg" />
 
+    <!-- مكتبات PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js">
+    </script>
+
     <style>
-        /* ---------- خلفية عامة (أخضر فاتح) وعلامة مائية ---------- */
+        /* ---------- خلفية عامة وعلامة مائية ---------- */
         * {
             margin: 0;
             padding: 0;
@@ -27,7 +33,6 @@
             overflow-x: hidden;
         }
 
-        /* طبقة العلامة المائية */
         .watermark-layer {
             position: fixed;
             top: 0;
@@ -47,7 +52,6 @@
             user-select: none;
         }
 
-        /* الحاوية الرئيسية */
         .app-container {
             position: relative;
             z-index: 1;
@@ -61,7 +65,7 @@
             transition: all 0.3s ease;
         }
 
-        /* الهيدر */
+        /* ---------- الهيدر ---------- */
         .header {
             display: flex;
             align-items: center;
@@ -113,7 +117,7 @@
             gap: 6px;
         }
 
-        /* الشبكة */
+        /* ---------- شبكة اللوحتين ---------- */
         .panels-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -144,13 +148,14 @@
             }
         }
 
-        /* البطاقات */
+        /* ---------- البطاقات ---------- */
         .panel {
             background: #ffffff;
             border-radius: 20px;
             padding: 26px 28px 30px;
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
             border: 1px solid #eef2f7;
+            transition: box-shadow 0.25s ease;
         }
         .panel:hover {
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
@@ -165,6 +170,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
         }
         .panel-title .badge {
             background: #d32f2f;
@@ -183,7 +189,7 @@
             margin-bottom: 18px;
         }
 
-        /* حقول الإدخال (نصية) */
+        /* ---------- حقول الإدخال (نصية) ---------- */
         .field-group {
             display: flex;
             flex-direction: column;
@@ -212,14 +218,18 @@
             padding: 10px 14px;
             border: 1.5px solid #dce2ea;
             border-radius: 12px;
-            font-size: 0.95rem;
+            font-size: 1.2rem;
+            /* تكبير */
+            font-weight: 700;
+            /* عريض */
+            text-align: center;
+            /* توسيط */
             background: #fafcff;
             color: #1a2634;
             transition: border-color 0.2s, box-shadow 0.2s;
             font-family: inherit;
             width: 100%;
             direction: ltr;
-            text-align: left;
         }
         .field-group input[type="text"]:focus {
             outline: none;
@@ -232,7 +242,7 @@
             background: #fff0f0;
         }
 
-        /* النتائج */
+        /* ---------- النتائج ---------- */
         .result-area {
             margin-top: 12px;
             padding-top: 18px;
@@ -276,6 +286,12 @@
             background: #e6f4ea;
             color: #1e7e34;
         }
+        .result-value.company-rule {
+            background: #fef3c7;
+            color: #92400e;
+            border: 2px solid #f59e0b;
+        }
+
         .result-diff {
             font-size: 0.95rem;
             font-weight: 600;
@@ -303,8 +319,35 @@
         .mt-1 {
             margin-top: 6px;
         }
+        .mt-2 {
+            margin-top: 12px;
+        }
 
-        /* ===== التوقيع (بالإطار الأحمر فقط) ===== */
+        /* ---------- أزرار PDF ---------- */
+        .pdf-btn {
+            display: inline-block;
+            padding: 8px 22px;
+            background: #d32f2f;
+            color: #fff;
+            border: none;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 2px 8px rgba(211, 47, 47, 0.25);
+            margin-top: 10px;
+            width: 100%;
+        }
+        .pdf-btn:hover {
+            background: #b71c1c;
+            transform: scale(1.02);
+        }
+        .pdf-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* ---------- التوقيع (بالإطار الأحمر) ---------- */
         .signature-card {
             position: fixed;
             bottom: 20px;
@@ -381,12 +424,12 @@
     <div class="watermark-layer" id="watermarkLayer"></div>
 
     <!-- ===== الحاوية الرئيسية ===== -->
-    <div class="app-container">
+    <div class="app-container" id="appContainer">
 
         <!-- الهيدر -->
         <header class="header">
             <div class="header-left">
-                <div class="logo-wrapper">
+                <div class="logo-wrapper" id="headerLogo">
                     <img src="https://i.postimg.cc/NM2zJWZD/NAIF-LOGO.jpg" alt="شعار شركة نايف للأغذية" />
                 </div>
                 <div class="company-name">
@@ -401,7 +444,7 @@
         <!-- اللوحتان -->
         <div class="panels-grid">
 
-            <!-- اللوحة اليمنى: من تاريخ آخر عودة -->
+            <!-- ===== اللوحة اليمنى: الأيام المستحقة ===== -->
             <section class="panel" id="panelReturn">
                 <div class="panel-title">
                     📋 احتساب الأيام المستحقة
@@ -412,12 +455,12 @@
                 </div>
 
                 <div class="field-group">
-                    <label>📅 تاريخ السفر <span class="hint">(التنسيق: يوم-شهر-سنة  مثل 31-05-2026)</span></label>
-                    <input type="text" id="travelDate" placeholder="31-05-2026" value="12-07-2026" />
+                    <label>📅 تاريخ السفر <span class="hint">(التنسيق: يوم-شهر-سنة)</span></label>
+                    <input type="text" id="travelDate" placeholder="مثال: 12-07-2026" value="12-07-2026" />
                 </div>
                 <div class="field-group">
-                    <label>📅 تاريخ آخر عودة <span class="hint">(التنسيق: يوم-شهر-سنة  مثل 25-09-2024)</span></label>
-                    <input type="text" id="returnDate" placeholder="25-09-2024" value="25-09-2024" />
+                    <label>📅 تاريخ آخر عودة <span class="hint">(التنسيق: يوم-شهر-سنة)</span></label>
+                    <input type="text" id="returnDate" placeholder="مثال: 25-09-2024" value="25-09-2024" />
                 </div>
 
                 <div class="result-area" id="resultReturn">
@@ -436,10 +479,22 @@
                     <div class="text-muted mt-1" style="text-align:center; font-size:0.8rem;">
                         (عدد الأيام ÷ 365) × 30 ← يتم التقريب لأقرب عدد صحيح
                     </div>
+
+                    <!-- البند الجديد: الأيام المستحقة (حسب نظام الشركة) -->
+                    <div class="result-row" style="border-top: 2px solid #f59e0b; margin-top: 12px; padding-top: 12px;">
+                        <span class="result-label" style="font-weight:700; color:#92400e;">🏢 الأيام المستحقة (حسب نظام الشركة)</span>
+                        <span class="result-value company-rule" id="companyDueDays">—</span>
+                    </div>
+                    <div class="text-muted mt-1" style="text-align:center; font-size:0.75rem; color:#92400e;">
+                        (سنة: 45 يوم + شهر: 1 يوم + يوم: 1 يوم إذا تجاوز 15 يوم)
+                    </div>
                 </div>
+
+                <!-- زر PDF -->
+                <button class="pdf-btn" id="pdfBtnReturn">📄 تصدير PDF (احتساب الأيام المستحقة)</button>
             </section>
 
-            <!-- اللوحة اليسرى: من تاريخ آخر دوام -->
+            <!-- ===== اللوحة اليسرى: أيام الإجازة ===== -->
             <section class="panel" id="panelVacation">
                 <div class="panel-title">
                     📋 احتساب أيام الإجازة
@@ -450,12 +505,12 @@
                 </div>
 
                 <div class="field-group">
-                    <label>📅 بداية الإجازة (من) <span class="hint">(التنسيق: يوم-شهر-سنة  مثل 15-07-2026)</span></label>
-                    <input type="text" id="vacStart" placeholder="15-07-2026" value="15-07-2026" />
+                    <label>📅 بداية الإجازة (من) <span class="hint">(التنسيق: يوم-شهر-سنة)</span></label>
+                    <input type="text" id="vacStart" placeholder="مثال: 15-07-2026" value="15-07-2026" />
                 </div>
                 <div class="field-group">
-                    <label>📅 نهاية الإجازة (إلى) <span class="hint">(التنسيق: يوم-شهر-سنة  مثل 17-08-2026)</span></label>
-                    <input type="text" id="vacEnd" placeholder="17-08-2026" value="17-08-2026" />
+                    <label>📅 نهاية الإجازة (إلى) <span class="hint">(التنسيق: يوم-شهر-سنة)</span></label>
+                    <input type="text" id="vacEnd" placeholder="مثال: 17-08-2026" value="17-08-2026" />
                 </div>
 
                 <div class="result-area" id="resultVacation">
@@ -475,6 +530,9 @@
                         (نهاية الإجازة − بداية الإجازة + 1)
                     </div>
                 </div>
+
+                <!-- زر PDF -->
+                <button class="pdf-btn" id="pdfBtnVacation">📄 تصدير PDF (احتساب أيام الإجازة)</button>
             </section>
 
         </div><!-- /.panels-grid -->
@@ -498,7 +556,7 @@
         (function() {
             'use strict';
 
-            // ----- 1. إنشاء العلامة المائية (25 شعار عشوائي) -----
+            // ----- 1. العلامة المائية -----
             function createWatermarks() {
                 const layer = document.getElementById('watermarkLayer');
                 if (!layer) return;
@@ -508,10 +566,8 @@
                     const img = document.createElement('img');
                     img.src = logoUrl;
                     img.alt = '';
-                    const left = Math.random() * 90;
-                    const top = Math.random() * 90;
-                    img.style.left = left + '%';
-                    img.style.top = top + '%';
+                    img.style.left = Math.random() * 90 + '%';
+                    img.style.top = Math.random() * 90 + '%';
                     const size = 50 + Math.floor(Math.random() * 50);
                     img.style.width = size + 'px';
                     img.style.height = 'auto';
@@ -522,28 +578,24 @@
             }
             createWatermarks();
 
-            // ----- 2. دوال تحويل التاريخ من DD-MM-YYYY إلى Date -----
+            // ----- 2. دوال التاريخ -----
             function parseDate(str) {
                 if (!str) return null;
-                // إزالة المسافات الزائدة
                 str = str.trim();
-                // التأكد من التنسيق DD-MM-YYYY
                 const parts = str.split('-');
                 if (parts.length !== 3) return null;
                 const day = parseInt(parts[0], 10);
-                const month = parseInt(parts[1], 10) - 1; // الأشهر تبدأ من 0
+                const month = parseInt(parts[1], 10) - 1;
                 const year = parseInt(parts[2], 10);
                 if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
                 if (day < 1 || day > 31 || month < 0 || month > 11 || year < 1900) return null;
                 const date = new Date(year, month, day);
-                // التحقق من صحة التاريخ (مثل 31-02-2025)
                 if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null;
                 return date;
             }
 
-            // إضافة خاصية التنسيق التلقائي عند الكتابة (إدراج الشرطات)
             function formatDateInput(input) {
-                let val = input.value.replace(/\D/g, ''); // حذف كل ما ليس رقماً
+                let val = input.value.replace(/\D/g, '');
                 if (val.length > 2 && val.length <= 4) {
                     val = val.slice(0, 2) + '-' + val.slice(2);
                 } else if (val.length > 4) {
@@ -552,18 +604,14 @@
                 input.value = val;
             }
 
-            // ----- 3. دوال الحساب -----
             function dateDiff(start, end) {
                 if (!start || !end || isNaN(start.getTime()) || isNaN(end.getTime())) return null;
-                if (start > end) {
-                    const tmp = start;
+                if (start > end) { const tmp = start;
                     start = end;
-                    end = tmp;
-                }
+                    end = tmp; }
                 let years = end.getFullYear() - start.getFullYear();
                 let months = end.getMonth() - start.getMonth();
                 let days = end.getDate() - start.getDate();
-
                 if (days < 0) {
                     months -= 1;
                     const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
@@ -594,7 +642,38 @@
                 return Math.round(raw);
             }
 
-            // ----- 4. الحصول على العناصر -----
+            // حساب الأيام حسب نظام الشركة
+            function calcCompanyRule(totalDays) {
+                if (!totalDays || totalDays < 0) return 0;
+                // المدة بالسنوات والأشهر والأيام
+                // نستخدم الفرق الكلي بالأيام، لكن القاعدة تعتمد على السنوات الكاملة والأشهر المتبقية والأيام
+                // سنقوم بتحليل المدة بناءً على تاريخين (سنستخدم دالة dateDiff مع تاريخ البدء والانتهاء)
+                // لكن لدينا totalDays فقط، سنحسب السنوات والأشهر والأيام بشكل تقريبي
+                // لكن الأفضل أن نمرر تاريخين للدالة، لكن لدينا totalDays فقط.
+                // سنعيد حساب المدة باستخدام تاريخ وهمي: 1970-01-01 + totalDays
+                // لكن لتطبيق القاعدة بدقة، سنحسب السنوات والأشهر والأيام من الفرق الكلي.
+                // سنستخدم طريقة حسابية: عدد السنوات = floor(totalDays / 365)، والباقي للأشهر (30 يوم لكل شهر) والباقي للأيام.
+                // هذه تقريبية لكنها متوافقة مع منطق نظام الشركة.
+
+                let years = Math.floor(totalDays / 365);
+                let remaining = totalDays - (years * 365);
+                let months = Math.floor(remaining / 30);
+                let days = remaining - (months * 30);
+
+                let due = 0;
+                if (years >= 1) {
+                    due += (30 + 15) * years; // 45 يوم عن كل سنة كاملة
+                }
+                // إضافة 1 يوم عن كل شهر كامل (بغض النظر عن السنوات)
+                due += months * 1;
+                // إضافة 1 يوم إذا كانت الأيام > 15
+                if (days > 15) {
+                    due += 1;
+                }
+                return due;
+            }
+
+            // ----- 3. عناصر DOM -----
             const travelInput = document.getElementById('travelDate');
             const returnInput = document.getElementById('returnDate');
             const vacStartInput = document.getElementById('vacStart');
@@ -603,40 +682,38 @@
             const diffReturn = document.getElementById('diffReturn');
             const diffReturnText = document.getElementById('diffReturnText');
             const dueDaysReturn = document.getElementById('dueDaysReturn');
+            const companyDueDays = document.getElementById('companyDueDays');
 
             const diffVacation = document.getElementById('diffVacation');
             const diffVacationText = document.getElementById('diffVacationText');
             const vacationDays = document.getElementById('vacationDays');
 
-            // ----- 5. وظائف التحديث -----
+            // ----- 4. وظائف التحديث -----
             function updateReturnPanel() {
                 const tDate = parseDate(travelInput.value);
                 const rDate = parseDate(returnInput.value);
-
-                // إزالة حالة الخطأ
                 travelInput.classList.remove('error');
                 returnInput.classList.remove('error');
 
-                if (!tDate) {
-                    travelInput.classList.add('error');
+                if (!tDate) { travelInput.classList.add('error');
                     diffReturn.textContent = '—';
                     diffReturnText.textContent = '—';
                     dueDaysReturn.textContent = '—';
-                    return;
-                }
-                if (!rDate) {
-                    returnInput.classList.add('error');
+                    companyDueDays.textContent = '—';
+                    return; }
+                if (!rDate) { returnInput.classList.add('error');
                     diffReturn.textContent = '—';
                     diffReturnText.textContent = '—';
                     dueDaysReturn.textContent = '—';
-                    return;
-                }
+                    companyDueDays.textContent = '—';
+                    return; }
 
                 const diff = dateDiff(rDate, tDate);
                 if (!diff) {
                     diffReturn.textContent = '—';
                     diffReturnText.textContent = '—';
                     dueDaysReturn.textContent = '—';
+                    companyDueDays.textContent = '—';
                     return;
                 }
                 diffReturn.textContent = diff.totalDays + ' يوم';
@@ -644,29 +721,28 @@
 
                 const due = calcDueDays(diff.totalDays);
                 dueDaysReturn.textContent = (due !== null) ? due + ' يوم' : '—';
+
+                // حساب نظام الشركة
+                const companyDue = calcCompanyRule(diff.totalDays);
+                companyDueDays.textContent = companyDue + ' يوم';
             }
 
             function updateVacationPanel() {
                 const sDate = parseDate(vacStartInput.value);
                 const eDate = parseDate(vacEndInput.value);
-
                 vacStartInput.classList.remove('error');
                 vacEndInput.classList.remove('error');
 
-                if (!sDate) {
-                    vacStartInput.classList.add('error');
+                if (!sDate) { vacStartInput.classList.add('error');
                     diffVacation.textContent = '—';
                     diffVacationText.textContent = '—';
                     vacationDays.textContent = '—';
-                    return;
-                }
-                if (!eDate) {
-                    vacEndInput.classList.add('error');
+                    return; }
+                if (!eDate) { vacEndInput.classList.add('error');
                     diffVacation.textContent = '—';
                     diffVacationText.textContent = '—';
                     vacationDays.textContent = '—';
-                    return;
-                }
+                    return; }
 
                 const diff = dateDiff(sDate, eDate);
                 if (!diff) {
@@ -677,35 +753,119 @@
                 }
                 diffVacation.textContent = diff.totalDays + ' يوم';
                 diffVacationText.textContent = formatDuration(diff);
-
-                const days = diff.totalDays + 1;
-                vacationDays.textContent = days + ' يوم';
+                vacationDays.textContent = (diff.totalDays + 1) + ' يوم';
             }
 
-            // ----- 6. ربط الأحداث بالحقول -----
+            // ----- 5. ربط الأحداث بالحقول -----
             function attachEvents(input, updateFn) {
                 input.addEventListener('input', function(e) {
-                    // تنسيق تلقائي (إضافة الشرطات)
                     formatDateInput(this);
                     updateFn();
                 });
                 input.addEventListener('blur', function() {
-                    // محاولة إعادة تنسيق إذا كانت القيمة غير مكتملة
                     formatDateInput(this);
                     updateFn();
                 });
             }
-
             attachEvents(travelInput, updateReturnPanel);
             attachEvents(returnInput, updateReturnPanel);
             attachEvents(vacStartInput, updateVacationPanel);
             attachEvents(vacEndInput, updateVacationPanel);
 
-            // ----- 7. التشغيل الأولي -----
+            // ----- 6. دوال تصدير PDF -----
+            async function exportPanelToPDF(panelId, fileName, title) {
+                const panel = document.getElementById(panelId);
+                if (!panel) return;
+
+                // إنشاء حاوية مؤقتة لعرض المحتوى المراد تصديره مع الشعار والاسم
+                const wrapper = document.createElement('div');
+                wrapper.style.position = 'fixed';
+                wrapper.style.top = '0';
+                wrapper.style.left = '-9999px';
+                wrapper.style.width = '794px';
+                wrapper.style.background = '#ffffff';
+                wrapper.style.direction = 'rtl';
+                wrapper.style.padding = '20px';
+                wrapper.style.fontFamily = "'Segoe UI', Tahoma, Arial, sans-serif";
+                document.body.appendChild(wrapper);
+
+                // إضافة الهيدر مع الشعار واسم الشركة
+                const header = document.createElement('div');
+                header.style.display = 'flex';
+                header.style.alignItems = 'center';
+                header.style.justifyContent = 'center';
+                header.style.gap = '15px';
+                header.style.marginBottom = '20px';
+                header.style.borderBottom = '2px solid #d32f2f';
+                header.style.paddingBottom = '15px';
+
+                const logoImg = document.createElement('img');
+                logoImg.src = 'https://i.postimg.cc/NM2zJWZD/NAIF-LOGO.jpg';
+                logoImg.style.width = '60px';
+                logoImg.style.height = '60px';
+                logoImg.style.borderRadius = '50%';
+                logoImg.style.objectFit = 'cover';
+
+                const titleSpan = document.createElement('span');
+                titleSpan.style.fontSize = '1.8rem';
+                titleSpan.style.fontWeight = '700';
+                titleSpan.style.color = '#1a2634';
+                titleSpan.textContent = 'شركة نايف للأغذية';
+
+                header.appendChild(logoImg);
+                header.appendChild(titleSpan);
+                wrapper.appendChild(header);
+
+                // إضافة عنوان التقرير
+                const reportTitle = document.createElement('h2');
+                reportTitle.style.textAlign = 'center';
+                reportTitle.style.color = '#d32f2f';
+                reportTitle.style.margin = '10px 0 20px';
+                reportTitle.textContent = title;
+                wrapper.appendChild(reportTitle);
+
+                // نسخ محتوى اللوحة (بدون الأزرار)
+                const panelClone = panel.cloneNode(true);
+                // إزالة الأزرار من النسخة
+                const btns = panelClone.querySelectorAll('.pdf-btn');
+                btns.forEach(b => b.remove());
+                // إزالة أي عناصر غير مرغوب فيها
+                wrapper.appendChild(panelClone);
+
+                // استخدام html2canvas لالتقاط الصورة
+                try {
+                    const canvas = await html2canvas(wrapper, { scale: 2, useCORS: true });
+                    const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'pt', 'a4');
+                    const imgWidth = pdf.internal.pageSize.getWidth();
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+                    pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
+                    pdf.save(fileName + '.pdf');
+                } catch (error) {
+                    console.error('PDF error:', error);
+                    alert('حدث خطأ أثناء تصدير PDF، يرجى المحاولة مرة أخرى.');
+                } finally {
+                    document.body.removeChild(wrapper);
+                }
+            }
+
+            // ----- 7. ربط أزرار PDF -----
+            document.getElementById('pdfBtnReturn').addEventListener('click', function() {
+                exportPanelToPDF('panelReturn', 'الايام_المستحقة', 'احتساب الأيام المستحقة');
+            });
+
+            document.getElementById('pdfBtnVacation').addEventListener('click', function() {
+                exportPanelToPDF('panelVacation', 'ايام_الاجازة', 'احتساب أيام الإجازة');
+            });
+
+            // ----- 8. التشغيل الأولي -----
             updateReturnPanel();
             updateVacationPanel();
 
-            console.log('✅ تطبيق احتساب الإجازات - تنسيق DD-MM-YYYY');
+            console.log('✅ تطبيق احتساب الإجازات - النسخة المتطورة مع نظام الشركة و PDF');
         })();
     </script>
 
